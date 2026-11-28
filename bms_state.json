@@ -1,0 +1,96 @@
+{
+  "config": {
+    "events": [
+      "ET00526306"
+    ],
+    "dates": [
+      "20261217"
+    ],
+    "theatre": "",
+    "time": "",
+    "format": "3D,HDR by Barco"
+  },
+  "shows": {
+    "ET00526306|PRHN|259079|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "08:00 AM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    },
+    "ET00526306|PRHN|259278|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "08:00 AM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    },
+    "ET00526306|PRHN|259352|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "10:55 AM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    },
+    "ET00526306|PRHN|259080|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "11:05 AM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    },
+    "ET00526306|PRHN|259081|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "02:10 PM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    },
+    "ET00526306|PRHN|259082|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "05:15 PM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    },
+    "ET00526306|PRHN|259083|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "08:20 PM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    },
+    "ET00526306|PRHN|259084|20261217| EXECUTIVE + 3D Glass": {
+      "event": "ET00526306",
+      "venue": "Prasads Multiplex: Hyderabad",
+      "time": "11:25 PM",
+      "date": "20261217",
+      "cat": " EXECUTIVE + 3D Glass",
+      "price": "325.00",
+      "status": "0"
+    }
+  },
+  "dates": {
+    "20261217": "BOOKABLE",
+    "20261218": "AVAILABLE",
+    "20261219": "AVAILABLE",
+    "20261220": "AVAILABLE",
+    "20261221": "AVAILABLE",
+    "20261222": "AVAILABLE",
+    "20261223": "AVAILABLE"
+  }
+}
