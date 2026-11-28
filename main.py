@@ -33,6 +33,8 @@ CONFIG = {
     "dates": os.getenv("BMS_DATES", ""),          # comma-separated YYYYMMDD, empty = from URL
     "theatre": os.getenv("BMS_THEATRE", ""),       # substring filter, empty = all
     "time_period": os.getenv("BMS_TIME", ""),      # e.g. "evening,night", empty = all
+    # substring filter on screen/format text, e.g. "3D,HDR by Barco", empty = all
+    "format": os.getenv("BMS_FORMAT", ""),
 }
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -101,6 +103,7 @@ class ShowInfo:
     time_code: str
     screen_attr: str
     categories: list[CatInfo] = field(default_factory=list)
+    event_code: str = ""
 
 @dataclass
 class DateInfo:
@@ -246,7 +249,7 @@ def parse_dates(data):
     return dates
 
 
-def parse_shows(data):
+def parse_shows(data, event_code=""):
     shows = []
     for w in data.get("data", {}).get("showtimeWidgets", []):
         if w.get("type") != "groupList":
@@ -280,6 +283,7 @@ def parse_shows(data):
                         time_code=sa.get("showTimeCode", ""),
                         screen_attr=(st.get("screenAttr", "")
                                      or sa.get("attributes", "")),
+                        event_code=event_code,
                     )
                     for cat in sa.get("categories", []):
                         ca = str(cat.get("availStatus", ""))
@@ -295,12 +299,15 @@ def parse_shows(data):
 # ──────────────────────────────────────────────────────────────────────
 # FILTERING
 # ──────────────────────────────────────────────────────────────────────
-def filter_shows(shows, theatre_filter, time_periods, date_codes):
+def filter_shows(shows, theatre_filter, time_periods, date_codes,
+                 format_filter=""):
     result = []
     kws = [k.strip().lower() for k in theatre_filter.split(",")
            if k.strip()] if theatre_filter else []
     periods = [p.strip().lower() for p in time_periods.split(",")
                if p.strip()] if time_periods else []
+    fmts = [f.strip().lower() for f in format_filter.split(",")
+            if f.strip()] if format_filter else []
     dates_set = set(d.strip() for d in date_codes.split(",")
                     if d.strip()) if date_codes else set()
 
@@ -309,6 +316,13 @@ def filter_shows(shows, theatre_filter, time_periods, date_codes):
         if kws:
             name_lower = s.venue_name.lower()
             if not any(k in name_lower for k in kws):
+                continue
+
+        # Format filter (screen attributes like "3D", or special screens
+        # such as "PCX HDR by Barco"; also checks the venue name).
+        if fmts:
+            hay = f"{s.screen_attr} {s.venue_name}".lower()
+            if not any(f in hay for f in fmts):
                 continue
 
         # Date filter
@@ -354,8 +368,10 @@ def build_state(shows, dates, config_sig=None):
     show_state = {}
     for s in shows:
         for c in s.categories:
-            key = f"{s.venue_code}|{s.session_id}|{s.date_code}|{c.name}"
+            key = (f"{s.event_code}|{s.venue_code}|{s.session_id}|"
+                   f"{s.date_code}|{c.name}")
             show_state[key] = {
+                "event": s.event_code,
                 "venue": s.venue_name,
                 "time": s.time,
                 "date": s.date_code,
@@ -555,68 +571,77 @@ def main():
     now_str = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S IST")
     print(f"[{now_str}] BMS Ticket Checker — CI mode")
 
-    # Parse config
-    parsed = parse_bms_url(CONFIG["url"])
-    event_code = parsed["event_code"]
-    region_slug = parsed["region_slug"]
-    url_date = parsed.get("date_code", "")
+    # BMS_URL may hold several comma-separated URLs. BookMyShow gives each
+    # language/format variant (e.g. English 3D vs English 2D) its own event
+    # code, so list one URL per variant you want to watch.
+    urls = [u.strip() for u in CONFIG["url"].split(",") if u.strip()]
+    raw_dates = CONFIG["dates"].strip()
 
-    if not event_code or not region_slug:
-        print("  ❌ Invalid BMS_URL. Could not extract event/region.")
+    targets = []  # (event_code, date_code, region tuple)
+    for url in urls:
+        parsed = parse_bms_url(url)
+        event_code = parsed["event_code"]
+        region_slug = parsed["region_slug"]
+        if not event_code or not region_slug:
+            print(f"  ❌ Invalid BMS_URL entry: {url}")
+            sys.exit(1)
+        if region_slug.lower().strip() not in REGION_MAP:
+            print(f"  ⚠️  Unknown region '{region_slug}' — add it to "
+                  f"REGION_MAP (lat/lon/geohash needed).")
+        region = resolve_region(region_slug)
+        if raw_dates:
+            dates = [d.strip() for d in raw_dates.split(",") if d.strip()]
+        elif parsed.get("date_code"):
+            dates = [parsed["date_code"]]
+        else:
+            dates = [""]
+        for dc in dates:
+            targets.append((event_code, dc, region))
+
+    if not targets:
+        print("  ❌ BMS_URL is empty.")
         sys.exit(1)
 
-    if region_slug.lower().strip() not in REGION_MAP:
-        print(f"  ⚠️  Unknown region '{region_slug}' — add it to REGION_MAP "
-              f"(lat/lon/geohash needed); results may be empty.")
+    print(f"  Targets: {[(e, d) for e, d, _ in targets]}")
 
-    region_code, region_slug_r, lat, lon, geohash = resolve_region(
-        region_slug
-    )
-
-    # Determine dates to check
-    raw_dates = CONFIG["dates"].strip()
-    if raw_dates:
-        date_list = [d.strip() for d in raw_dates.split(",") if d.strip()]
-    elif url_date:
-        date_list = [url_date]
-    else:
-        date_list = [""]
-
-    print(f"  Event: {event_code}  Region: {region_code}  "
-          f"Dates: {date_list}")
-
-    # Fetch data for each date
     all_shows = []
     all_dates = []
-    failed_dates = []
+    failed = set()  # (event_code, date_code)
     movie_info = {"name": "Unknown", "language": ""}
 
-    for dc in date_list:
+    for event_code, dc, region in targets:
+        region_code, region_slug_r, lat, lon, geohash = region
         data = fetch_bms(event_code, dc, region_code,
                          region_slug_r, lat, lon, geohash)
         if not data:
-            print(f"  ⚠️  No data for date {dc or '(default)'}")
-            failed_dates.append(dc)
+            print(f"  ⚠️  No data for {event_code} / {dc or '(default)'}")
+            failed.add((event_code, dc))
             continue
 
         if movie_info["name"] == "Unknown":
             movie_info = parse_movie_info(data)
+        print(f"  ✔ {event_code} / {dc or '(default)'}: "
+              f"{parse_movie_info(data)['name']} "
+              f"{parse_movie_info(data)['language']}")
 
         all_dates.extend(parse_dates(data))
-        all_shows.extend(parse_shows(data))
+        all_shows.extend(parse_shows(data, event_code))
 
-    if len(failed_dates) == len(date_list):
+    if len(failed) == len(targets):
         # Don't report success: BMS may be blocking this runner.
         print("  ❌ All requests failed — not touching saved state.")
         sys.exit(1)
 
     print(f"  🎬 {movie_info['name']}  {movie_info['language']}")
 
-    # Show every theatre BMS returned, so you can verify BMS_THEATRE matches
+    # Show every theatre and format BMS returned, so you can check that
+    # BMS_THEATRE / BMS_FORMAT match what BookMyShow actually calls them.
     venues = sorted({s.venue_name for s in all_shows})
     print(f"  🏛️  {len(venues)} theatre(s) in BMS response:")
     for v in venues:
         print(f"     - {v}")
+    formats = sorted({s.screen_attr for s in all_shows if s.screen_attr})
+    print(f"  🎞️  Formats/attributes seen: {formats or 'none'}")
 
     # Apply filters
     filtered = filter_shows(
@@ -624,6 +649,7 @@ def main():
         CONFIG["theatre"],
         CONFIG["time_period"],
         CONFIG["dates"],
+        CONFIG["format"],
     )
     print(f"  📊 {len(filtered)} showtime(s) after filters")
     if CONFIG["theatre"].strip() and all_shows and not any(
@@ -632,24 +658,28 @@ def main():
             for v in venues):
         print(f"  ⚠️  BMS_THEATRE='{CONFIG['theatre']}' matches none of the "
               f"theatres listed above.")
+    if CONFIG["format"].strip() and all_shows and not filtered:
+        print(f"  ⚠️  BMS_FORMAT='{CONFIG['format']}' matched no show; "
+              f"compare it with the formats listed above.")
 
     # State is only comparable if it was produced by the same config.
     config_sig = {
-        "event": event_code,
-        "dates": date_list,
+        "events": sorted({e for e, _, _ in targets}),
+        "dates": sorted({d for _, d, _ in targets}),
         "theatre": CONFIG["theatre"],
         "time": CONFIG["time_period"],
+        "format": CONFIG["format"],
     }
     old_state = load_state()
     has_baseline = old_state.get("config") == config_sig
 
     new_state = build_state(filtered, all_dates, config_sig)
 
-    # A date that failed to fetch keeps its old entries, so it doesn't
+    # A target that failed to fetch keeps its old entries, so it doesn't
     # look like everything vanished (and reappeared as "NEW") next run.
-    if failed_dates and has_baseline:
+    if failed and has_baseline:
         for key, val in old_state.get("shows", {}).items():
-            if val.get("date") in failed_dates:
+            if (val.get("event"), val.get("date")) in failed:
                 new_state["shows"].setdefault(key, val)
         for dc, st in old_state.get("dates", {}).items():
             new_state["dates"].setdefault(dc, st)
@@ -661,7 +691,7 @@ def main():
                    f"currently listed"]
     else:
         changes = []
-        print("  ℹ️  No showtimes listed yet; will alert when they appear.")
+        print("  ℹ️  No matching showtimes yet; will alert when they appear.")
 
     if changes:
         print(f"\n  ⚡ {len(changes)} change(s) detected:")
