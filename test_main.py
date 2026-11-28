@@ -29,6 +29,18 @@ class Tests(unittest.TestCase):
         new = build_state([show("1900"), show("2200", sid="2")], [])
         self.assertEqual(len(detect_changes(old, new)), 1)
 
+    def test_format_filter(self):
+        a = show("1900"); a.screen_attr = "3D"
+        b = show("1900", venue="Prasads: PCX HDR by Barco")
+        c = show("1900")
+        got = filter_shows([a, b, c], "", "", "", "3d, hdr by barco")
+        self.assertEqual(got, [a, b])
+
+    def test_state_key_has_event(self):
+        a = show("1900"); a.event_code = "ET1"
+        b = show("1900"); b.event_code = "ET2"
+        self.assertEqual(len(build_state([a, b], [])["shows"]), 2)
+
     def test_url_env_fallback(self):
         self.assertTrue(main.CONFIG["url"])
 
