@@ -17,6 +17,11 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse
 import requests
 
+try:  # optional: Chrome-like TLS fingerprint, needed when BMS 403s plain requests
+    from curl_cffi import requests as cffi_requests
+except ImportError:
+    cffi_requests = None
+
 # ──────────────────────────────────────────────────────────────────────
 # CONFIGURATION — edit these or set via env vars
 # ──────────────────────────────────────────────────────────────────────
@@ -77,7 +82,7 @@ REGION_MAP = {
 }
 
 
-# ─────────────────────────────────────���────────────────────────────────
+# ─────────────────────────────────────   ────────────────────────────────
 # DATA
 # ──────────────────────────────────────────────────────────────────────
 @dataclass
@@ -173,14 +178,31 @@ def fetch_bms(event_code, date_code, region_code, region_slug,
         "memberId": "", "lsId": "", "subCode": "",
         "lat": lat, "lon": lon,
     }
+    client = requests
+    extra = {}
+    if cffi_requests is not None:
+        # Let curl_cffi send a real Chrome UA / client hints / TLS handshake.
+        client = cffi_requests
+        extra = {"impersonate": "chrome"}
+        for h in ("User-Agent", "sec-ch-ua", "sec-ch-ua-mobile",
+                  "sec-ch-ua-platform"):
+            headers.pop(h, None)
+
     for attempt in range(1, 4):
         try:
-            resp = requests.get(API_URL, headers=headers,
-                                params=params, timeout=15)
+            resp = client.get(API_URL, headers=headers,
+                              params=params, timeout=15, **extra)
             if resp.status_code == 200:
                 return resp.json()
-            print(f"  HTTP {resp.status_code} (attempt {attempt}/3)")
-        except (requests.RequestException, ValueError) as e:
+            body = " ".join(resp.text[:200].split())
+            print(f"  HTTP {resp.status_code} (attempt {attempt}/3) "
+                  f"server={resp.headers.get('server', '?')} "
+                  f"via={'curl_cffi' if extra else 'requests'}")
+            print(f"  body: {body}")
+            if resp.status_code == 403 and not extra:
+                print("  hint: install curl_cffi (uv add curl_cffi) to use a "
+                      "Chrome-like TLS fingerprint.")
+        except Exception as e:  # network errors, bad JSON
             print(f"  Request failed (attempt {attempt}/3): {e}")
         if attempt < 3:
             time.sleep(2 * attempt)
@@ -590,6 +612,12 @@ def main():
 
     print(f"  🎬 {movie_info['name']}  {movie_info['language']}")
 
+    # Show every theatre BMS returned, so you can verify BMS_THEATRE matches
+    venues = sorted({s.venue_name for s in all_shows})
+    print(f"  🏛️  {len(venues)} theatre(s) in BMS response:")
+    for v in venues:
+        print(f"     - {v}")
+
     # Apply filters
     filtered = filter_shows(
         all_shows,
@@ -598,6 +626,12 @@ def main():
         CONFIG["dates"],
     )
     print(f"  📊 {len(filtered)} showtime(s) after filters")
+    if CONFIG["theatre"].strip() and all_shows and not any(
+            k.strip().lower() in v.lower()
+            for k in CONFIG["theatre"].split(",") if k.strip()
+            for v in venues):
+        print(f"  ⚠️  BMS_THEATRE='{CONFIG['theatre']}' matches none of the "
+              f"theatres listed above.")
 
     # State is only comparable if it was produced by the same config.
     config_sig = {
