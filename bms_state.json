@@ -27,7 +27,7 @@
       "date": "20261217",
       "cat": " EXECUTIVE + 3D Glass",
       "price": "325.00",
-      "status": "1"
+      "status": "0"
     },
     "ET00526306|PRHN|259352|20261217| EXECUTIVE + 3D Glass": {
       "event": "ET00526306",
@@ -36,7 +36,7 @@
       "date": "20261217",
       "cat": " EXECUTIVE + 3D Glass",
       "price": "325.00",
-      "status": "1"
+      "status": "0"
     },
     "ET00526306|PRHN|259080|20261217| EXECUTIVE + 3D Glass": {
       "event": "ET00526306",
@@ -45,16 +45,7 @@
       "date": "20261217",
       "cat": " EXECUTIVE + 3D Glass",
       "price": "325.00",
-      "status": "1"
-    },
-    "ET00526306|PRHN|259274|20261217|GOLD + 3D GlassL": {
-      "event": "ET00526306",
-      "venue": "Prasads Multiplex: Hyderabad",
-      "time": "11:05 AM",
-      "date": "20261217",
-      "cat": "GOLD + 3D GlassL",
-      "price": "400.00",
-      "status": "1"
+      "status": "0"
     },
     "ET00526306|PRHN|259081|20261217| EXECUTIVE + 3D Glass": {
       "event": "ET00526306",
@@ -63,16 +54,7 @@
       "date": "20261217",
       "cat": " EXECUTIVE + 3D Glass",
       "price": "325.00",
-      "status": "1"
-    },
-    "ET00526306|PRHN|259275|20261217|GOLD + 3D GlassL": {
-      "event": "ET00526306",
-      "venue": "Prasads Multiplex: Hyderabad",
-      "time": "02:10 PM",
-      "date": "20261217",
-      "cat": "GOLD + 3D GlassL",
-      "price": "400.00",
-      "status": "1"
+      "status": "0"
     },
     "ET00526306|PRHN|259082|20261217| EXECUTIVE + 3D Glass": {
       "event": "ET00526306",
@@ -81,16 +63,7 @@
       "date": "20261217",
       "cat": " EXECUTIVE + 3D Glass",
       "price": "325.00",
-      "status": "1"
-    },
-    "ET00526306|PRHN|259276|20261217|GOLD + 3D GlassL": {
-      "event": "ET00526306",
-      "venue": "Prasads Multiplex: Hyderabad",
-      "time": "05:15 PM",
-      "date": "20261217",
-      "cat": "GOLD + 3D GlassL",
-      "price": "400.00",
-      "status": "1"
+      "status": "0"
     },
     "ET00526306|PRHN|259083|20261217| EXECUTIVE + 3D Glass": {
       "event": "ET00526306",
@@ -108,7 +81,7 @@
       "date": "20261217",
       "cat": " EXECUTIVE + 3D Glass",
       "price": "325.00",
-      "status": "1"
+      "status": "0"
     }
   },
   "dates": {
