@@ -72,7 +72,7 @@
       "date": "20261217",
       "cat": " EXECUTIVE + 3D Glass",
       "price": "325.00",
-      "status": "1"
+      "status": "0"
     },
     "ET00526306|PRHN|259083|20261217| EXECUTIVE + 3D Glass": {
       "event": "ET00526306",
@@ -100,6 +100,9 @@
     "20261220": "AVAILABLE",
     "20261221": "AVAILABLE",
     "20261222": "AVAILABLE",
-    "20261223": "AVAILABLE"
+    "20261223": "AVAILABLE",
+    "20261225": "AVAILABLE",
+    "20261226": "AVAILABLE",
+    "20261227": "AVAILABLE"
   }
 }
